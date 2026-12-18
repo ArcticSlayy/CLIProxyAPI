@@ -1,6 +1,6 @@
 # Fork state
 
-Last updated: 2026-11-21
+Last updated: 2026-12-18
 
 ## Verified
 
@@ -12,9 +12,9 @@ Last updated: 2026-11-21
   `go vet` runs as an advisory step only).
 - Upstream PR-policy and release workflows removed from the fork:
   `agents-md-guard`, `pr-path-guard`, `auto-retarget-main-pr-to-dev`, `release`, `docker-image`.
-- Fork is level with upstream `main` (0 behind) as of `db7f177d`.
+- Fork is level with upstream `main` (`v8.1.31`, `4bcc50d0f`) as of 2026-12-18.
 - Local source checkout: `G:\Tools\CLIProxyAPI\src` (this repo). Runtime stays
-  `G:\Tools\CLIProxyAPI\core\cli-proxy-api.exe`, still upstream v8.0.78.
+  `G:\Tools\CLIProxyAPI\core\cli-proxy-api.exe` (v8.1.19; live swap deferred while active `claude-cliproxy-local` threads are in flight).
 
 ## Merged upstream fixes (2026-11-19)
 
@@ -22,7 +22,7 @@ Last updated: 2026-11-21
 | --- | --- |
 | router-for-me#7629 | Refresh token kept when the response omits it (was writing `""` → `invalid_grant` → account outage) |
 | router-for-me#7663 | Stored models registered before listen (400 `unknown provider` burst after restart) |
-| router-for-me#7636 | Rotation stops after an Antigravity `TOS_VIOLATION` instead of burning the pool |
+| router-for-me#7636 | Superseded by upstream `isAntigravityTerminalPolicyStopError` / `isTOSViolationErrorForProvider` in `v8.1.31`; regression tests kept in `sdk/cliproxy/auth/conductor_tos_stop_rotation_test.go` |
 
 Not taken yet: #7666 (`context_length_exceeded` before first byte), #7678 (management saved-vs-runtime
 state, 14 files), #7643 (shorten overlong Codex call IDs — cheap follow-up).
