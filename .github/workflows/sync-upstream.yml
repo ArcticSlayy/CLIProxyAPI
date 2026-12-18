@@ -138,6 +138,15 @@ jobs:
         continue-on-error: true
         run: go vet ./... 2>&1 | tee "$RUNNER_TEMP/vet.log"
 
+      # Run tests against the committed embedded model catalogs BEFORE refreshing
+      # remote catalogs for the build, so external models-repo updates cannot
+      # break embedded-catalog unit tests.
+      - name: Test
+        id: test
+        if: steps.install.outcome == 'success'
+        continue-on-error: true
+        run: go test -timeout 20m ./... 2>&1 | tee "$RUNNER_TEMP/test.log"
+
       # Mirrors upstream's pr-test-build.yml: refresh the generated model catalogs,
       # then compile the server binary.
       - name: Build
@@ -147,12 +156,6 @@ jobs:
         run: |
           bash .github/scripts/refresh-model-catalogs.sh
           go build -o "$RUNNER_TEMP/cli-proxy-api" ./cmd/server 2>&1 | tee "$RUNNER_TEMP/build.log"
-
-      - name: Test
-        id: test
-        if: steps.install.outcome == 'success'
-        continue-on-error: true
-        run: go test -timeout 20m ./... 2>&1 | tee "$RUNNER_TEMP/test.log"
 
       - name: Publish the result
         if: steps.fetch.outputs.behind != '0'

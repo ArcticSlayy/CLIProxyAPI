@@ -42,10 +42,13 @@ jobs:
         continue-on-error: true
         run: go vet ./...
 
+      # Run tests against the committed embedded model catalogs BEFORE refreshing
+      # remote catalogs for the release build, so external models-repo updates
+      # cannot break embedded-catalog unit tests.
+      - name: Test
+        run: go test -timeout 20m ./...
+
       - name: Build server
         run: |
           bash .github/scripts/refresh-model-catalogs.sh
           go build -o "$RUNNER_TEMP/cli-proxy-api" ./cmd/server
-
-      - name: Test
-        run: go test -timeout 20m ./...
