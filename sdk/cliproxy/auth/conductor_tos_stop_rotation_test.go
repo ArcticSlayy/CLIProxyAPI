@@ -108,14 +108,24 @@ func TestTOSViolation_ExecuteCount_DoesNotRotateCredentials(t *testing.T) {
 	}
 }
 
-// Non-TOS 403s keep the existing rotation behaviour.
+// Non-TOS 403s on non-Antigravity providers keep rotating (upstream v8.1.31+
+// intentionally treats Antigravity 403s as terminal policy stops).
 func TestNonTOS403_Execute_StillRotates(t *testing.T) {
 	m := NewManager(nil, nil, nil)
-	registerTOSRotationAuths(t, m, "plain403")
+	reg := registry.GetGlobalRegistry()
+	for _, id := range []string{"plain403-1", "plain403-2", "plain403-3"} {
+		a := &Auth{ID: id, Provider: "claude", Status: StatusActive}
+		reg.RegisterClient(id, "claude", []*registry.ModelInfo{{ID: "claude-sonnet-4"}})
+		idCopy := id
+		t.Cleanup(func() { reg.UnregisterClient(idCopy) })
+		if _, err := m.Register(context.Background(), a); err != nil {
+			t.Fatalf("register %s: %v", id, err)
+		}
+	}
 
 	calls := 0
 	m.RegisterExecutor(&mockCustomErrorExecutor{
-		identifier: "antigravity",
+		identifier: "claude",
 		executeFn: func(ctx context.Context, auth *Auth, req cliproxyexecutor.Request, opts cliproxyexecutor.Options) (cliproxyexecutor.Response, error) {
 			calls++
 			cliproxyexecutor.MarkUpstreamAttempt(ctx)
@@ -123,7 +133,7 @@ func TestNonTOS403_Execute_StillRotates(t *testing.T) {
 		},
 	})
 
-	_, _ = m.Execute(context.Background(), []string{"antigravity"}, cliproxyexecutor.Request{Model: "gemini-3-pro"}, cliproxyexecutor.Options{})
+	_, _ = m.Execute(context.Background(), []string{"claude"}, cliproxyexecutor.Request{Model: "claude-sonnet-4"}, cliproxyexecutor.Options{})
 	if calls < 2 {
 		t.Fatalf("executor calls = %d, want rotation to continue for a non-TOS 403", calls)
 	}
